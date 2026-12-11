@@ -8,7 +8,7 @@ import numpy as np
 # CONFIGURAÇÕES
 # ============================================================
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 candidatos = [
     BASE_DIR / "data.csv",

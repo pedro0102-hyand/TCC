@@ -6,13 +6,15 @@ import matplotlib.pyplot as plt
 import re
 import os
 import unicodedata
+from pathlib import Path
 
 # ============================================================
 # CONFIGURAÇÕES
 # ============================================================
 
-ARQUIVO = "dados/data.csv"
-PASTA_SAIDA = "resultados/analise_5_3"
+BASE_DIR = Path(__file__).resolve().parents[1]
+ARQUIVO = BASE_DIR / "dados" / "data.csv"
+PASTA_SAIDA = BASE_DIR / "resultados" / "analise_5_3"
 MIN_GRUPO_PRIVACIDADE = 5
 
 os.makedirs(PASTA_SAIDA, exist_ok=True)

@@ -9,9 +9,10 @@ from analise_utils import localizar_coluna_questao
 # CONFIGURAÇÕES
 # ============================================================
 
-ARQUIVO = "dados/data.csv"
+BASE_DIR = Path(__file__).resolve().parents[1]
+ARQUIVO = BASE_DIR / "dados" / "data.csv"
 
-PASTA_SAIDA = Path("resultados/analise_5_5_5")
+PASTA_SAIDA = BASE_DIR / "resultados" / "analise_5_5_5"
 PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 # ============================================================

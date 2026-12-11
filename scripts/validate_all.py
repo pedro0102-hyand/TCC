@@ -8,20 +8,22 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+ANALYSIS_DIR = ROOT / "analises"
 SCRIPTS = sorted(
-    script for script in ROOT.glob("*.py")
+    script for script in ANALYSIS_DIR.glob("*.py")
     if script.name != "analise_utils.py"
 )
-SOURCE_FILES = sorted(ROOT.glob("*.py"))
+SOURCE_FILES = sorted(ANALYSIS_DIR.glob("*.py"))
 DATA_FILE = ROOT / "dados" / "data.csv"
 
 
 def preparar_copia(destino):
     (destino / "dados").mkdir(parents=True)
     (destino / "resultados").mkdir()
+    (destino / "analises").mkdir()
 
     for source in SOURCE_FILES:
-        shutil.copy2(source, destino / source.name)
+        shutil.copy2(source, destino / "analises" / source.name)
 
     shutil.copy2(DATA_FILE, destino / "dados" / DATA_FILE.name)
 
@@ -53,7 +55,7 @@ def main():
 
             try:
                 resultado = subprocess.run(
-                    [sys.executable, str(copia / script.name)],
+                    [sys.executable, str(copia / "analises" / script.name)],
                     cwd=copia,
                     env={**os.environ, "MPLBACKEND": "Agg"},
                     text=True,

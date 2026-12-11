@@ -8,7 +8,7 @@ from analise_utils import localizar_coluna_questao
 # CONFIGURAÇÕES
 # ============================================================
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 POSSIVEIS_ARQUIVOS = [
     BASE_DIR / "dados" / "data.csv",

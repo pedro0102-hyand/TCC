@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 # CONFIGURAÇÕES
 # ============================================================
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 CAMINHO_CSV = BASE_DIR / "dados" / "data.csv"
 

@@ -3,7 +3,7 @@ import sys
 import matplotlib.pyplot as plt
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 CAMINHO_CSV = BASE_DIR / "dados" / "data.csv"
 PASTA_RESULTADOS = BASE_DIR / "resultados" / "analise_5_1"
 

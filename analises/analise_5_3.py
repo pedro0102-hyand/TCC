@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 candidatos = []
 for pasta in (BASE_DIR / "dados", BASE_DIR / "data", BASE_DIR):

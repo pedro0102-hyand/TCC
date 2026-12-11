@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 ARQUIVO_CSV = BASE_DIR / "dados" / "data.csv"
 PASTA_SAIDA = BASE_DIR / "resultados"
 

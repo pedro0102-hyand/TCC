@@ -6,8 +6,9 @@ import unicodedata
 import pandas as pd
 import matplotlib.pyplot as plt
 
-CAMINHO_CSV = Path("dados/data.csv")
-PASTA_RESULTADOS = Path("resultados/analise_5_2")
+BASE_DIR = Path(__file__).resolve().parents[1]
+CAMINHO_CSV = BASE_DIR / "dados" / "data.csv"
+PASTA_RESULTADOS = BASE_DIR / "resultados" / "analise_5_2"
 
 PREFIXOS_COLUNAS = {
     "Q7": "7)",
