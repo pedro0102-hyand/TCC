@@ -85,6 +85,7 @@ def resposta_invalida(valor):
     invalid_exact = {
         '',
         'naotemconsideracoesadicionais',
+        'nãotenhoconsideraçõesadicionais',
         'nao',
         'nada',
         'semcomentarios',
