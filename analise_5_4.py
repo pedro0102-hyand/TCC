@@ -1,6 +1,5 @@
 from pathlib import Path
 import re
-import unicodedata
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -11,17 +10,7 @@ import matplotlib.pyplot as plt
 
 BASE_DIR = Path(__file__).resolve().parent
 
-POSSIVEIS_ARQUIVOS = [
-    BASE_DIR / "dados" / "data.csv",
-    BASE_DIR / "dados" / "data(1).csv",
-    BASE_DIR / "dados" / "data.csv",
-    BASE_DIR / "dados" / "data(1).csv",
-]
-
-CAMINHO_CSV = next(
-    (caminho for caminho in POSSIVEIS_ARQUIVOS if caminho.exists()),
-    None
-)
+CAMINHO_CSV = BASE_DIR / "dados" / "data.csv"
 
 PASTA_SAIDA = BASE_DIR / "resultados" / "analise_5_4"
 PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
@@ -41,21 +30,6 @@ plt.rcParams["font.size"] = 10
 # ============================================================
 # FUNÇÕES AUXILIARES
 # ============================================================
-
-def normalizar(texto):
-    texto = str(texto).strip().lower()
-
-    texto = unicodedata.normalize("NFKD", texto)
-    texto = "".join(
-        c for c in texto
-        if not unicodedata.combining(c)
-    )
-
-    texto = re.sub(r"[^a-z0-9\s]", " ", texto)
-    texto = re.sub(r"\s+", " ", texto)
-
-    return texto.strip()
-
 
 def localizar_coluna(numero):
     padrao = re.compile(rf"^\s*{numero}\s*[\).\-:]")
@@ -229,10 +203,8 @@ def gerar_cruzamento(nome, grupo, resposta):
 # LEITURA DO CSV
 # ============================================================
 
-if CAMINHO_CSV is None:
-    raise FileNotFoundError(
-        "CSV não encontrado. Verifique o caminho em POSSIVEIS_ARQUIVOS."
-    )
+if not CAMINHO_CSV.exists():
+    raise FileNotFoundError(f"CSV não encontrado: {CAMINHO_CSV}")
 
 df = pd.read_csv(
     CAMINHO_CSV,
