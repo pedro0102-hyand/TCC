@@ -1,4 +1,6 @@
 
+"""Generate the Q18-by-programming-experience (Q5) analysis."""
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import re
@@ -102,7 +104,6 @@ def separar_respostas(valor):
 
 df = pd.read_csv(ARQUIVO)
 
-col_q3 = localizar_coluna(df, 3)
 col_q5 = localizar_coluna(df, 5)
 col_q18 = localizar_coluna(df, 18)
 
@@ -111,7 +112,6 @@ print("ANÁLISE COMPLEMENTAR DA Q18 — HIPÓTESE H1")
 print("=" * 70)
 
 print(f"\nTotal de registros: {len(df)}")
-print(f"Coluna Q3: {col_q3}")
 print(f"Coluna Q5: {col_q5}")
 print(f"Coluna Q18: {col_q18}")
 
@@ -166,28 +166,28 @@ else:
 # FUNÇÃO PARA REALIZAR OS CRUZAMENTOS
 # ============================================================
 
-def analisar_cruzamento(coluna_perfil, nome_perfil, arquivo_prefixo):
+def analisar_cruzamento_experiencia():
 
     print("\n" + "=" * 70)
-    print(f"Q18 × {nome_perfil}")
+    print("Q18 × Tempo de experiência (Q5)")
     print("=" * 70)
 
-    base = df.dropna(subset=[coluna_perfil]).copy()
-    tamanhos_grupos = base[coluna_perfil].value_counts()
+    base = df.dropna(subset=[col_q5]).copy()
+    tamanhos_grupos = base[col_q5].value_counts()
     grupos_publicaveis = tamanhos_grupos[
         tamanhos_grupos >= MIN_GRUPO_PRIVACIDADE
     ].index
-    base = base[base[coluna_perfil].isin(grupos_publicaveis)]
+    base = base[base[col_q5].isin(grupos_publicaveis)]
 
     if base.empty:
         raise ValueError(
             f"Não há grupos com pelo menos {MIN_GRUPO_PRIVACIDADE} "
-            f"participantes para analisar {nome_perfil}."
+            "participantes para analisar Q18 por experiência."
         )
 
     resultados = []
 
-    for grupo, participantes in base.groupby(coluna_perfil):
+    for grupo, participantes in base.groupby(col_q5):
 
         n_grupo = len(participantes)
 
@@ -217,11 +217,8 @@ def analisar_cruzamento(coluna_perfil, nome_perfil, arquivo_prefixo):
 
     resultado_df = pd.DataFrame(resultados)
 
-    # Exportação CSV
-    caminho_csv = os.path.join(
-        PASTA_SAIDA,
-        f"{arquivo_prefixo}.csv"
-    )
+    arquivo_prefixo = "q18_por_experiencia_q5"
+    caminho_csv = os.path.join(PASTA_SAIDA, f"{arquivo_prefixo}.csv")
 
     resultado_df.to_csv(
         caminho_csv,
@@ -239,82 +236,22 @@ def analisar_cruzamento(coluna_perfil, nome_perfil, arquivo_prefixo):
         values="Percentual"
     )
 
-    if coluna_perfil == col_q3:
-        estrategias_grafico = [
-            "Consulta outras fontes de estudo",
-            "Tenta resolver sozinho utilizando conhecimentos",
-        ]
-        tabela_grafico = tabela[estrategias_grafico].copy()
-        grupos_ordem = [
-            grupo for grupo in [
-                "Básico.",
-                "Intermediário.",
-                "Avançado.",
-            ]
-            if grupo in tabela_grafico.index
-        ]
-        tabela_grafico = tabela_grafico.reindex(grupos_ordem)
-        tabela_grafico.index = [
-            f"{grupo.removesuffix('.')} "
-            f"(n={int(tamanhos_grupos.loc[grupo])})"
-            for grupo in tabela_grafico.index
-        ]
-        tabela_grafico = tabela_grafico.rename(columns={
-            estrategias_grafico[0]: "Consulta outras fontes",
-            estrategias_grafico[1]: "Tenta resolver com conhecimentos próprios",
-        })
-
-        fig, ax = plt.subplots(figsize=(12, 5.5))
-        tabela_grafico.plot(
-            kind="barh",
-            ax=ax,
-            width=0.72,
-            color=["#1f77b4", "#ed7d31"]
-        )
-        ax.invert_yaxis()
-        ax.set_title(
-            "Estratégias da Q18 por nível de conhecimento em programação (Q3)"
-        )
-        ax.set_xlabel("Participantes do grupo (%)")
-        ax.set_ylabel("")
-        ax.set_xlim(0, 100)
-        ax.set_xticks(range(0, 101, 20))
-        ax.set_axisbelow(True)
-        ax.xaxis.grid(alpha=0.2)
-        ax.legend(
-            title="Estratégias",
-            loc="lower left",
-            bbox_to_anchor=(1.02, 0.02),
-            borderaxespad=0
-        )
-        for barras in ax.containers:
-            rotulos = [
-                f"{valor:.2f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
-                for valor in barras.datavalues
-            ]
-            ax.bar_label(barras, labels=rotulos, padding=3, fontsize=9)
-        fig.subplots_adjust(left=0.24, right=0.66, top=0.84, bottom=0.15)
-    else:
-        ax = tabela.plot(
-            kind="bar",
-            figsize=(13, 7),
-            width=0.8
-        )
-        ax.set_title(
-            f"Estratégias quando a IA não resolve — {nome_perfil}"
-        )
-        ax.set_xlabel(nome_perfil)
-        ax.set_ylabel(
-            "Participantes que selecionaram a estratégia (%)"
-        )
-        ax.set_ylim(0, 100)
-        ax.legend(
-            title="Estratégias",
-            bbox_to_anchor=(1.02, 1),
-            loc="upper left"
-        )
-        plt.xticks(rotation=25, ha="right")
-        plt.tight_layout()
+    ax = tabela.plot(
+        kind="bar",
+        figsize=(13, 7),
+        width=0.8
+    )
+    ax.set_title("Estratégias quando a IA não resolve — Tempo de experiência (Q5)")
+    ax.set_xlabel("Tempo de experiência (Q5)")
+    ax.set_ylabel("Participantes que selecionaram a estratégia (%)")
+    ax.set_ylim(0, 100)
+    ax.legend(
+        title="Estratégias",
+        bbox_to_anchor=(1.02, 1),
+        loc="upper left"
+    )
+    plt.xticks(rotation=25, ha="right")
+    plt.tight_layout()
 
     caminho_grafico = os.path.join(
         PASTA_SAIDA,
@@ -337,17 +274,7 @@ def analisar_cruzamento(coluna_perfil, nome_perfil, arquivo_prefixo):
 # EXECUÇÃO DOS CRUZAMENTOS
 # ============================================================
 
-analisar_cruzamento(
-    col_q3,
-    "Conhecimento em programação (Q3)",
-    "q18_por_conhecimento_q3"
-)
-
-analisar_cruzamento(
-    col_q5,
-    "Tempo de experiência (Q5)",
-    "q18_por_experiencia_q5"
-)
+analisar_cruzamento_experiencia()
 
 
 # ============================================================

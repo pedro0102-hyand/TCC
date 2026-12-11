@@ -316,6 +316,15 @@ grupo_q11 = {
     "Sempre.": "Às vezes/Frequentemente/Sempre"
 }
 
+categorias_q11_inesperadas = (
+    set(dados["Q11"].dropna().unique()) - set(grupo_q11)
+)
+if categorias_q11_inesperadas:
+    raise ValueError(
+        "Categorias não classificadas em Q11: "
+        f"{sorted(categorias_q11_inesperadas)}"
+    )
+
 dados["Grupo_Q11"] = dados["Q11"].map(grupo_q11)
 
 print(
