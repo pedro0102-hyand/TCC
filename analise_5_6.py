@@ -1,3 +1,4 @@
+import hashlib
 import re
 from pathlib import Path
 
@@ -49,9 +50,22 @@ q3_col = localizar_coluna_por_numero(df, 3)
 q5_col = localizar_coluna_por_numero(df, 5)
 q26_col = localizar_coluna_por_numero(df, 26)
 
-# Criar ID de participante (P1 a Pn)
+# IDs derivados do carimbo de data/hora permanecem associados ao participante
+# mesmo quando as linhas da planilha são reordenadas.
+coluna_id = 'Carimbo de data/hora'
+if coluna_id not in df.columns:
+    raise KeyError(f'Coluna de identificação não encontrada: {coluna_id}')
+
+carimbos = df[coluna_id].astype('string').str.strip()
+if carimbos.isna().any() or carimbos.eq('').any():
+    raise ValueError(f'A coluna {coluna_id} contém valores vazios.')
+
 df = df.copy()
-df['ID'] = [f'P{i + 1}' for i in range(len(df))]
+df['ID'] = carimbos.map(
+    lambda valor: 'P' + hashlib.sha256(valor.encode('utf-8')).hexdigest()[:16]
+)
+if df['ID'].duplicated().any():
+    raise ValueError(f'A coluna {coluna_id} não identifica participantes unicamente.')
 
 
 def normalizar_texto(valor):
@@ -104,39 +118,73 @@ for _, row in df_excluded.iterrows():
 print(f'RELATOS SUBSTANTIVOS ANALISADOS: {len(df_valid)}')
 print('=' * 70)
 
-# 2. Mapeamento das categorias temáticas (por número do participante 1..n)
+# 2. Mapeamento das categorias temáticas por ID estável do participante.
 # Como um relato pode abordar benefícios e riscos ao mesmo tempo, as categorias não são mutuamente exclusivas.
 themes_map = {
     'T1 - Aceleração e tutoria personalizada': [
-        1, 2, 4, 8, 9, 10, 15, 16, 17, 18, 22, 24, 25, 26, 27,
-        30, 31, 32, 34, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 48, 49
+        'Pcd69caac90bf124f', 'Pd88e63c953f55eed', 'Pe6e83db1ae21b3ca',
+        'P32e1e3e7433449fb', 'Pab7040bc73e90a1d', 'P25da9b4ea4507442',
+        'P536040a4f52576d0', 'Pd1a13cb644cba231', 'Pc3939d2f427c196c',
+        'P12bc764d381ee0e0', 'P10c22b77907257ed', 'P8abb6f45d6ec86f4',
+        'P3d2adf407d31c8d9', 'Pb35cf0b22cef27ca', 'Pa4d801ce10bbf1d2',
+        'Pdb4b9f28f6c62cf4', 'Pb4aa3ddddc2ec07b', 'Pd98eefe73eb6653a',
+        'Pd4b0a9ea29c2ff00', 'P0be1f03a7059d9f4', 'Pe3e295cf378c36f4',
+        'P3d8196c1c5c3a5bd', 'Pdcf098562264327c', 'P1a37af7d772bcbe2',
+        'Pe48247f6c9f64909', 'Pd4b87dde583f65a3', 'P9e90cb19683f1e93',
+        'P275da35c2f032714', 'P38128b1b88fc186e', 'P470ee1e29c9f144e',
+        'Pd1b1bec206f8b9d7',
     ],
     'T2 - Dependência, perda de retenção e atrofia': [
-        1, 3, 8, 10, 11, 13, 15, 16, 20, 21, 27, 31, 36, 38, 39,
-        40, 41, 43, 47, 48, 50
+        'Pcd69caac90bf124f', 'P1f21255cc78ce41f', 'P32e1e3e7433449fb',
+        'P25da9b4ea4507442', 'Pc4e37596ba9dac07', 'Pc7b7099d79702c3d',
+        'P536040a4f52576d0', 'Pd1a13cb644cba231', 'P3947984e80b5cf2f',
+        'P8dde0ee3c644a5fe', 'Pa4d801ce10bbf1d2', 'Pb4aa3ddddc2ec07b',
+        'Pe3e295cf378c36f4', 'Pdcf098562264327c', 'Pf7e1e6330b388461',
+        'P0d317adc93b6cfe9', 'P1a37af7d772bcbe2', 'Pd4b87dde583f65a3',
+        'Pa0944d7904061158', 'P470ee1e29c9f144e', 'P5426ac112a5e6214',
     ],
     'T3 - Uso crítico e condicionalidade': [
-        7, 8, 9, 15, 16, 20, 23, 29, 30, 32, 36, 37, 40, 43, 44,
-        45, 46, 47, 48
+        'P5f4d1411205ce9bb', 'P32e1e3e7433449fb', 'Pab7040bc73e90a1d',
+        'P536040a4f52576d0', 'Pd1a13cb644cba231', 'P3947984e80b5cf2f',
+        'P8479092508c61f5a', 'Pb8eece5d6e9d1828', 'Pdb4b9f28f6c62cf4',
+        'Pd98eefe73eb6653a', 'Pe3e295cf378c36f4', 'P3d8196c1c5c3a5bd',
+        'P0d317adc93b6cfe9', 'Pd4b87dde583f65a3', 'P9e90cb19683f1e93',
+        'P275da35c2f032714', 'P38128b1b88fc186e', 'Pa0944d7904061158',
+        'P470ee1e29c9f144e',
     ],
     'T4 - Deslocamento cognitivo (micro -> macro)': [
-        6, 12, 21, 37, 40, 51
+        'P7099c12cc024bdb0', 'P9f0fe936aa359500', 'P8dde0ee3c644a5fe',
+        'P3d8196c1c5c3a5bd', 'P0d317adc93b6cfe9', 'P7781c804b307e406',
     ]
 }
 
 # Verificar cobertura (garantir que nenhum relato válido ficou sem categoria)
-valid_nums = set(df_valid.index + 1)
-assigned_nums = set(num for nums in themes_map.values() for num in nums)
-unassigned = sorted(valid_nums - assigned_nums)
-print(f'\nRelatos válidos sem categoria: {unassigned if unassigned else "Nenhum (100% cobertos)"}\n')
+valid_ids = set(df_valid['ID'])
+assigned_ids = set(participant_id for ids in themes_map.values() for participant_id in ids)
+unknown_ids = sorted(assigned_ids - set(df['ID']))
+if unknown_ids:
+    raise ValueError(f'IDs temáticos não encontrados na base: {unknown_ids}')
+
+assigned_invalid_ids = sorted(assigned_ids - valid_ids)
+if assigned_invalid_ids:
+    raise ValueError(
+        f'IDs classificados sem relato substantivo na Q26: {assigned_invalid_ids}'
+    )
+
+unassigned = sorted(valid_ids - assigned_ids)
+print(
+    f'\nRelatos válidos sem categoria: '
+    f'{unassigned if unassigned else "Nenhum (100% cobertos)"}\n'
+)
 
 # 3. Resumo quantitativo das categorias
 n_valid = len(df_valid)
 summary_rows = []
-for theme, nums in themes_map.items():
-    count = len(nums)
+for theme, participant_ids in themes_map.items():
+    ids_validos = sorted(set(participant_ids) & valid_ids)
+    count = len(ids_validos)
     pct = (count / n_valid) * 100 if n_valid else 0.0
-    ids_str = ', '.join(f'P{n}' for n in sorted(nums))
+    ids_str = ', '.join(ids_validos)
     summary_rows.append({
         'Categoria': theme,
         'n': count,
@@ -152,10 +200,12 @@ print(df_summary[['Categoria', 'n', '% (sobre base válida)']].to_string(index=F
 print('\n' + '=' * 70)
 print('INSPEÇÃO DETALHADA DOS RELATOS POR CATEGORIA')
 print('=' * 70)
-for theme, nums in themes_map.items():
-    print(f"\n>>> {theme} (n={len(nums)} | {len(nums) / n_valid * 100:.2f}% sobre base válida)")
-    for n in sorted(nums):
-        row = df.iloc[n - 1]
+df_valid_por_id = df_valid.set_index('ID', drop=False)
+for theme, participant_ids in themes_map.items():
+    ids_validos = sorted(set(participant_ids) & valid_ids)
+    print(f"\n>>> {theme} (n={len(ids_validos)} | {len(ids_validos) / n_valid * 100:.2f}% sobre base válida)")
+    for participant_id in ids_validos:
+        row = df_valid_por_id.loc[participant_id]
         texto = ' '.join(str(row[q26_col]).split())
         print(f"  [{row['ID']} | {row[q1_col]} | {row[q3_col]} | {row[q5_col]}]: {texto}")
 
@@ -165,7 +215,7 @@ print('INCIDÊNCIA DOS TEMAS POR NÍVEL DE CONHECIMENTO (Q3)')
 print('=' * 70)
 
 for theme, nums in themes_map.items():
-    df_valid[theme] = (df_valid.index + 1).isin(nums)
+    df_valid[theme] = df_valid['ID'].isin(nums)
 
 ct_q3 = df_valid.groupby(q3_col)[list(themes_map.keys())].agg(['sum', 'mean'])
 for col in themes_map.keys():

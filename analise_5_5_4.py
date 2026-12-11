@@ -1,8 +1,9 @@
-import re
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from pathlib import Path
+
+from analise_utils import localizar_coluna_questao
 
 # ============================================================
 # CONFIGURAÇÕES
@@ -12,21 +13,7 @@ ARQUIVO = "dados/data.csv"
 PASTA_SAIDA = Path("resultados/analise_5_5_4")
 
 
-def localizar_coluna(df, numero):
-    padrao = re.compile(rf"^\s*{numero}\s*[\).\-:]")
-    encontradas = [
-        coluna for coluna in df.columns
-        if padrao.match(str(coluna))
-    ]
 
-    if not encontradas:
-        raise ValueError(f"Não foi possível localizar a coluna da questão Q{numero}.")
-    if len(encontradas) > 1:
-        raise ValueError(
-            f"Foram encontradas várias colunas para Q{numero}: {encontradas}"
-        )
-
-    return encontradas[0]
 
 
 # ============================================================
@@ -35,8 +22,8 @@ def localizar_coluna(df, numero):
 
 df = pd.read_csv(ARQUIVO)
 
-coluna_q23 = localizar_coluna(df, 23)
-coluna_q24 = localizar_coluna(df, 24)
+coluna_q23 = localizar_coluna_questao(df, 23)
+coluna_q24 = localizar_coluna_questao(df, 24)
 
 dados = pd.DataFrame({
     "Q23": df[coluna_q23],

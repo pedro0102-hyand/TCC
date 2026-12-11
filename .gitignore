@@ -5,3 +5,5 @@
 !/resultados/
 !/scripts/
 !/*.py
+!/requirements.txt
+!/README.md

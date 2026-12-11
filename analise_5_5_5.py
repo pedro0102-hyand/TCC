@@ -3,6 +3,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
 
+from analise_utils import localizar_coluna_questao
+
 # ============================================================
 # CONFIGURAÇÕES
 # ============================================================
@@ -18,6 +20,7 @@ PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(ARQUIVO)
 
+
 def normalizar(serie):
     return (
         serie.dropna()
@@ -29,11 +32,8 @@ def normalizar(serie):
 
 # Recuperação das questões
 dados = pd.DataFrame({
-    "Q17": df.iloc[:, 17],
-    "Q19": df.iloc[:, 19],
-    "Q20": df.iloc[:, 20],
-    "Q23": df.iloc[:, 23],
-    "Q24": df.iloc[:, 24]
+    f"Q{numero}": df[localizar_coluna_questao(df, numero)]
+    for numero in (17, 19, 20, 23, 24)
 })
 
 for coluna in dados.columns:

@@ -2,6 +2,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
+from analise_utils import localizar_coluna_questao
 
 # ============================================================
 # CONFIGURAÇÕES
@@ -30,9 +31,8 @@ PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(ARQUIVO)
 
-# Q20 e Q21 correspondem às colunas de índice 20 e 21.
-q20 = df.iloc[:, 20].astype("string").str.strip()
-q21 = df.iloc[:, 21].astype("string").str.strip()
+q20 = df[localizar_coluna_questao(df, 20)].astype("string").str.strip().replace("", pd.NA)
+q21 = df[localizar_coluna_questao(df, 21)].astype("string").str.strip().replace("", pd.NA)
 
 ordem = [
     "Piorou muito.",
@@ -45,6 +45,14 @@ ordem = [
 # ============================================================
 # FUNÇÕES AUXILIARES
 # ============================================================
+
+def validar_categorias(serie, nome, ordem_respostas):
+    inesperadas = set(serie.dropna().unique()) - set(ordem_respostas)
+    if inesperadas:
+        raise ValueError(
+            f"Categorias não classificadas em {nome}: {sorted(inesperadas)}"
+        )
+
 
 def analisar_distribuicao(serie, nome, ordem_respostas):
     frequencias = serie.value_counts().reindex(
@@ -118,6 +126,9 @@ def gerar_grafico_distribuicao(resultado, titulo, nome_arquivo):
 # ============================================================
 # 1. DISTRIBUIÇÃO Q20
 # ============================================================
+
+validar_categorias(q20, "Q20", ordem)
+validar_categorias(q21, "Q21", ordem)
 
 resultado_q20 = analisar_distribuicao(
     q20,

@@ -3,6 +3,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
 
+from analise_utils import localizar_coluna_questao
+
 # ============================================================
 # CONFIGURAÇÕES
 # ============================================================
@@ -30,8 +32,12 @@ PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(ARQUIVO)
 
-# Q22 corresponde à coluna de índice 22.
-q22 = df.iloc[:, 22].astype("string").str.strip()
+q22 = (
+    df[localizar_coluna_questao(df, 22)]
+    .astype("string")
+    .str.strip()
+    .replace("", pd.NA)
+)
 
 ordem = [
     "Nunca.",
@@ -40,6 +46,23 @@ ordem = [
     "Frequentemente.",
     "Sempre."
 ]
+
+# ============================================================
+# VERIFICAÇÃO DE RESPOSTAS NÃO CONTABILIZADAS
+# ============================================================
+
+respostas_nao_classificadas = q22[
+    q22.notna() & ~q22.isin(ordem)
+]
+
+if not respostas_nao_classificadas.empty:
+    print("\nATENÇÃO: Foram encontradas respostas não classificadas:")
+    print(respostas_nao_classificadas.value_counts().to_string())
+
+    raise ValueError(
+        "Existem respostas fora das categorias previstas. "
+        "Verifique os valores antes de continuar."
+    )
 
 # ============================================================
 # DISTRIBUIÇÃO DE FREQUÊNCIAS
@@ -69,23 +92,6 @@ print(f"Respostas ausentes: {q22.isna().sum()}")
 
 print("\nQ22 — DISTRIBUIÇÃO DAS RESPOSTAS")
 print(resultado.to_string())
-
-# ============================================================
-# VERIFICAÇÃO DE RESPOSTAS NÃO CONTABILIZADAS
-# ============================================================
-
-respostas_nao_classificadas = q22[
-    q22.notna() & ~q22.isin(ordem)
-]
-
-if not respostas_nao_classificadas.empty:
-    print("\nATENÇÃO: Foram encontradas respostas não classificadas:")
-    print(respostas_nao_classificadas.value_counts().to_string())
-
-    raise ValueError(
-        "Existem respostas fora das categorias previstas. "
-        "Verifique os valores antes de continuar."
-    )
 
 # ============================================================
 # AGRUPAMENTO DAS RESPOSTAS
