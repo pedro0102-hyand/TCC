@@ -1,4 +1,4 @@
-
+import re
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -10,7 +10,24 @@ from pathlib import Path
 
 ARQUIVO = "dados/data.csv"
 PASTA_SAIDA = Path("resultados/analise_5_5_4")
-PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
+
+
+def localizar_coluna(df, numero):
+    padrao = re.compile(rf"^\s*{numero}\s*[\).\-:]")
+    encontradas = [
+        coluna for coluna in df.columns
+        if padrao.match(str(coluna))
+    ]
+
+    if not encontradas:
+        raise ValueError(f"Não foi possível localizar a coluna da questão Q{numero}.")
+    if len(encontradas) > 1:
+        raise ValueError(
+            f"Foram encontradas várias colunas para Q{numero}: {encontradas}"
+        )
+
+    return encontradas[0]
+
 
 # ============================================================
 # LEITURA DOS DADOS
@@ -18,16 +35,22 @@ PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(ARQUIVO)
 
-q23 = df.iloc[:, 23].dropna().astype(str).str.strip()
-q24 = df.iloc[:, 24].dropna().astype(str).str.strip()
+coluna_q23 = localizar_coluna(df, 23)
+coluna_q24 = localizar_coluna(df, 24)
 
 dados = pd.DataFrame({
-    "Q23": df.iloc[:, 23],
-    "Q24": df.iloc[:, 24]
-}).dropna()
+    "Q23": df[coluna_q23],
+    "Q24": df[coluna_q24]
+})
 
-dados["Q23"] = dados["Q23"].astype(str).str.strip()
-dados["Q24"] = dados["Q24"].astype(str).str.strip()
+for coluna in ["Q23", "Q24"]:
+    dados[coluna] = dados[coluna].astype("string").str.strip().replace("", pd.NA)
+
+q23 = dados["Q23"].dropna()
+q24 = dados["Q24"].dropna()
+dados = dados.dropna()
+
+PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 # ============================================================
 # ORDENAÇÃO DAS RESPOSTAS
@@ -219,20 +242,20 @@ print(f"\n{'=' * 60}")
 print("AGRUPAMENTOS COMPLEMENTARES")
 print(f"{'=' * 60}")
 
-q23_recorrente = q23.isin(["Frequentemente", "Sempre"]).sum()
-q23_ocasional = q23.eq("Às vezes").sum()
-q23_baixa = q23.isin(["Nunca", "Raramente"]).sum()
+q23_recorrente = q23.isin(["Frequentemente.", "Sempre."]).sum()
+q23_ocasional = q23.eq("Às vezes.").sum()
+q23_baixa = q23.isin(["Nunca.", "Raramente."]).sum()
 
 q24_concordancia = q24.isin([
-    "Concordo",
-    "Concordo totalmente"
+    "Concordo.",
+    "Concordo totalmente."
 ]).sum()
 
-q24_neutralidade = q24.eq("Nem concordo nem discordo").sum()
+q24_neutralidade = q24.eq("Nem concordo nem discordo.").sum()
 
 q24_discordancia = q24.isin([
-    "Discordo",
-    "Discordo totalmente"
+    "Discordo.",
+    "Discordo totalmente."
 ]).sum()
 
 for nome, valor, total in [
