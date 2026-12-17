@@ -15,6 +15,20 @@ CAMINHO_CSV = BASE_DIR / "dados" / "data.csv"
 PASTA_SAIDA = BASE_DIR / "resultados" / "analise_5_4"
 PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
+ARQUIVOS_OBSOLETOS = (
+    "q12_distribuicao.csv",
+    "q12_distribuicao.png",
+    "q13_distribuicao.csv",
+    "q13_distribuicao.png",
+    "q19_distribuicao.csv",
+    "q19_distribuicao.png",
+)
+
+for arquivo_obsoleto in ARQUIVOS_OBSOLETOS:
+    caminho_obsoleto = PASTA_SAIDA / arquivo_obsoleto
+    if caminho_obsoleto.exists():
+        caminho_obsoleto.unlink()
+
 ORDEM_RESPOSTAS = [
     "Nunca.",
     "Raramente.",
@@ -265,7 +279,7 @@ print("\n" + "=" * 70)
 print("ETAPA 1 — DISTRIBUIÇÕES GERAIS")
 print("=" * 70)
 
-for numero in [10, 11, 12, 13, 19]:
+for numero in [10, 11]:
     gerar_distribuicao(
         numero,
         dados[f"Q{numero}"].dropna()
