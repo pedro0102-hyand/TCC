@@ -17,6 +17,19 @@ PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 MIN_GRUPO_PRIVACIDADE = 5
 
+ARQUIVOS_OBSOLETOS = (
+    "q3_q14_conhecimento_aceitacao_corrigido2.png",
+    "q18_distribuicao_geral.png",
+    "q18_distribuicao_geral.csv",
+    "q18_por_experiencia_q5.png",
+    "q18_por_experiencia_q5.csv",
+)
+
+for arquivo_obsoleto in ARQUIVOS_OBSOLETOS:
+    caminho_obsoleto = PASTA_SAIDA / arquivo_obsoleto
+    if caminho_obsoleto.exists():
+        caminho_obsoleto.unlink()
+
 plt.rcParams["figure.figsize"] = (11, 6)
 plt.rcParams["font.size"] = 10
 plt.rcParams["axes.titlesize"] = 13
@@ -334,60 +347,11 @@ for nome, alternativa in opcoes_q18.items():
     )
 
 # ============================================================
-# GRÁFICO 3 — DISTRIBUIÇÃO GERAL DA Q18
-# ============================================================
-
-print("\n[3/4] Gerando distribuição geral da Q18...")
-
-frequencias_q18 = matriz_q18.sum().sort_values(ascending=True)
-percentuais_q18 = (frequencias_q18 / len(dados_q18)) * 100
-
-tabela_geral_q18 = pd.DataFrame({
-    "Frequência": frequencias_q18,
-    "Percentual": percentuais_q18
-})
-
-tabela_geral_q18.to_csv(
-    PASTA_SAIDA / "q18_distribuicao_geral.csv",
-    encoding="utf-8-sig"
-)
-
-plt.figure(figsize=(10, 6))
-
-barras = plt.barh(
-    frequencias_q18.index,
-    frequencias_q18.values
-)
-
-plt.title(
-    "Estratégias adotadas quando a IA não consegue resolver um problema"
-)
-plt.xlabel("Número de participantes")
-plt.ylabel("Estratégias")
-
-for barra, frequencia, percentual in zip(
-    barras,
-    frequencias_q18.values,
-    percentuais_q18.values
-):
-    plt.text(
-        barra.get_width() + 0.3,
-        barra.get_y() + barra.get_height() / 2,
-        f"{frequencia} ({percentual:.1f}%)",
-        va="center"
-    )
-
-plt.xlim(0, max(frequencias_q18.values) + 8)
-
-salvar_grafico("q18_distribuicao_geral.png")
-
-
-# ============================================================
-# GRÁFICO 4 — Q18 × Q3
+# GRÁFICO 3 — Q18 × Q3
 # Estratégias diante das limitações da IA × conhecimento
 # ============================================================
 
-print("\n[4/4] Gerando Q18 × Q3...")
+print("\n[3/3] Gerando Q18 × Q3...")
 
 # Percentual de participantes de cada nível que selecionou
 # cada estratégia. Como é múltipla seleção, a soma pode passar
@@ -481,9 +445,6 @@ print("=" * 65)
 print("\nArquivos gerados:")
 for arquivo in sorted(PASTA_SAIDA.glob("*.png")):
     print(f"- {arquivo.name}")
-
-print("\nTABELA — DISTRIBUIÇÃO GERAL DA Q18")
-print(tabela_geral_q18.to_string())
 
 print("\nTABELA — Q18 POR NÍVEL DE CONHECIMENTO")
 print(tabela_q18_q3.round(2).to_string())

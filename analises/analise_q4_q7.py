@@ -8,7 +8,8 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ARQUIVO_CSV = BASE_DIR / "dados" / "data.csv"
-ARQUIVO_SAIDA = BASE_DIR / "resultados" / "q4_q7_desenvolvimento_uso_iag.png"
+PASTA_SAIDA = BASE_DIR / "resultados" / "analise_5_3"
+ARQUIVO_SAIDA = PASTA_SAIDA / "q4_q7_desenvolvimento_uso_iag.png"
 
 ORDEM_Q4 = [
     "Diariamente.",

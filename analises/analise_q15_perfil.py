@@ -8,7 +8,8 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ARQUIVO_CSV = BASE_DIR / "dados" / "data.csv"
-ARQUIVO_SAIDA = BASE_DIR / "resultados" / "q15_resolucao_autonoma_perfil.png"
+PASTA_SAIDA = BASE_DIR / "resultados" / "analise_5_3"
+ARQUIVO_SAIDA = PASTA_SAIDA / "q15_resolucao_autonoma_perfil.png"
 
 GRUPOS_Q15 = [
     "Frequentemente / Sempre",
