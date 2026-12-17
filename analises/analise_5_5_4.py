@@ -1,6 +1,5 @@
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 from pathlib import Path
 
 from analise_utils import localizar_coluna_questao
@@ -186,41 +185,6 @@ percentuais_linha.to_csv(
     PASTA_SAIDA / "q23_q24_percentuais_linha.csv",
     encoding="utf-8-sig"
 )
-
-# ============================================================
-# HEATMAP
-# ============================================================
-
-plt.figure(figsize=(12, 7))
-
-sns.heatmap(
-    percentuais_linha,
-    annot=True,
-    fmt=".1f",
-    cmap="Blues",
-    linewidths=0.5,
-    cbar_kws={"label": "Percentual dentro da categoria Q23"}
-)
-
-plt.title(
-    "Relação entre frequência de aprendizagem com IA (Q23) "
-    "e percepção de facilitação da aprendizagem (Q24)",
-    fontsize=12,
-    pad=15
-)
-
-plt.xlabel("Percepção sobre a facilitação da aprendizagem (Q24)")
-plt.ylabel("Frequência de aprendizagem de conceitos com IA (Q23)")
-plt.xticks(rotation=20, ha="right")
-plt.yticks(rotation=0)
-
-plt.tight_layout()
-plt.savefig(
-    PASTA_SAIDA / "q23_q24_cruzamento.png",
-    dpi=300,
-    bbox_inches="tight"
-)
-plt.close()
 
 # ============================================================
 # AGRUPAMENTOS COMPLEMENTARES

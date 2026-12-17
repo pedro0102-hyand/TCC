@@ -159,54 +159,6 @@ percentuais.round(2).to_csv(
 )
 
 # ============================================================
-# GRÁFICO Q16
-# ============================================================
-
-def grafico_distribuicao(tabela, titulo, arquivo):
-    plt.figure(figsize=(10, 5.5))
-
-    valores = tabela["Frequência"]
-    barras = plt.bar(
-        range(len(valores)),
-        valores.values
-    )
-
-    plt.xticks(
-        range(len(valores)),
-        valores.index,
-        rotation=25,
-        ha="right"
-    )
-
-    plt.ylabel("Quantidade de participantes")
-    plt.title(titulo)
-    plt.grid(axis="y", alpha=0.25)
-
-    for barra, valor in zip(barras, valores.values):
-        plt.text(
-            barra.get_x() + barra.get_width() / 2,
-            barra.get_height() + 0.2,
-            str(int(valor)),
-            ha="center"
-        )
-
-    plt.tight_layout()
-    plt.savefig(SAIDA / arquivo, dpi=300, bbox_inches="tight")
-    plt.close()
-
-grafico_distribuicao(
-    tab16,
-    "Q16 — Percepção de dependência das ferramentas de IA",
-    "q16_dependencia.png"
-)
-
-grafico_distribuicao(
-    tab17,
-    "Q17 — Percepção de dificuldade na retenção do conhecimento",
-    "q17_retencao.png"
-)
-
-# ============================================================
 # GRÁFICO DO CRUZAMENTO — PERCENTUAIS POR LINHA
 # ============================================================
 

@@ -83,46 +83,6 @@ def analisar_distribuicao(serie, nome, ordem_respostas):
     return resultado
 
 
-def gerar_grafico_distribuicao(resultado, titulo, nome_arquivo):
-    dados = resultado.iloc[::-1]
-
-    fig, ax = plt.subplots(figsize=(10, 5.5))
-
-    barras = ax.barh(
-        dados.index,
-        dados["Frequência"]
-    )
-
-    ax.set_title(titulo, fontsize=13, pad=15)
-    ax.set_xlabel("Número de participantes")
-    ax.set_ylabel("Resposta")
-
-    ax.bar_label(
-        barras,
-        labels=[
-            f"{int(valor)} ({percentual:.2f}%)"
-            for valor, percentual in zip(
-                dados["Frequência"],
-                dados["Percentual (%)"]
-            )
-        ],
-        padding=4
-    )
-
-    ax.set_xlim(
-        0,
-        max(dados["Frequência"].max() * 1.35, 1)
-    )
-
-    plt.tight_layout()
-    plt.savefig(
-        PASTA_SAIDA / nome_arquivo,
-        dpi=300,
-        bbox_inches="tight"
-    )
-    plt.close()
-
-
 # ============================================================
 # 1. DISTRIBUIÇÃO Q20
 # ============================================================
@@ -130,34 +90,14 @@ def gerar_grafico_distribuicao(resultado, titulo, nome_arquivo):
 validar_categorias(q20, "Q20", ordem)
 validar_categorias(q21, "Q21", ordem)
 
-resultado_q20 = analisar_distribuicao(
-    q20,
-    "Q20",
-    ordem
-)
-
-gerar_grafico_distribuicao(
-    resultado_q20,
-    "Percepção sobre a capacidade de resolver problemas sem IA",
-    "q20_resolucao_autonoma.png"
-)
+resultado_q20 = analisar_distribuicao(q20, "Q20", ordem)
 
 
 # ============================================================
 # 2. DISTRIBUIÇÃO Q21
 # ============================================================
 
-resultado_q21 = analisar_distribuicao(
-    q21,
-    "Q21",
-    ordem
-)
-
-gerar_grafico_distribuicao(
-    resultado_q21,
-    "Percepção sobre a evolução da compreensão de conceitos",
-    "q21_compreensao_conceitos.png"
-)
+resultado_q21 = analisar_distribuicao(q21, "Q21", ordem)
 
 
 # ============================================================
