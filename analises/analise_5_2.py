@@ -24,6 +24,15 @@ NOMES = {
 
 PASTA_RESULTADOS.mkdir(parents=True, exist_ok=True)
 
+ARQUIVOS_OBSOLETOS = (
+    "q7_frequencia_utilizacao_corrigido.png",
+)
+
+for arquivo_obsoleto in ARQUIVOS_OBSOLETOS:
+    caminho_obsoleto = PASTA_RESULTADOS / arquivo_obsoleto
+    if caminho_obsoleto.exists():
+        caminho_obsoleto.unlink()
+
 def normalizar_texto(valor):
     texto = str(valor).strip().lower()
     texto = unicodedata.normalize("NFKD", texto)
