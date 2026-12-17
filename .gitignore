@@ -1,10 +1,16 @@
-/*
+__pycache__/
+*.py[cod]
+*$py.class
 
-!/.gitignore
-!/dados/
-!/resultados/
-!/analises/
-!/scripts/
-!/requirements.txt
-!/README.md
+.venv/
+venv/
+env/
+
 .DS_Store
+.vscode/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+*.log
+*.tmp

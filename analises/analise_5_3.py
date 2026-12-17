@@ -1,245 +1,213 @@
 from pathlib import Path
 import re
+import unicodedata
+
+import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
+
 BASE_DIR = Path(__file__).resolve().parents[1]
+DATA_FILE = BASE_DIR / "dados" / "data.csv"
+OUTPUT_DIR = BASE_DIR / "resultados" / "analise_5_3"
 
-candidatos = []
-for pasta in (BASE_DIR / "dados", BASE_DIR / "data", BASE_DIR):
-    candidatos.extend([
-        pasta / "data.csv",
-        pasta / "respostas_tcc.csv",
-    ])
-
-ARQUIVO = next((p for p in candidatos if p.exists()), None)
-
-if ARQUIVO is None:
-    raise FileNotFoundError(
-        "Não encontrei a base CSV. Coloque data.csv ou respostas_tcc.csv "
-        "na pasta dados/, data/ ou na mesma pasta deste script."
-    )
-
-try:
-    df = pd.read_csv(ARQUIVO, encoding="utf-8-sig")
-except UnicodeDecodeError:
-    df = pd.read_csv(ARQUIVO, encoding="latin-1")
-
-SAIDA = BASE_DIR / "resultados" / "analise_5_3"
-SAIDA.mkdir(parents=True, exist_ok=True)
-
-print("=" * 78)
-print("ANÁLISE DA HIPÓTESE H1 — EXPERIÊNCIA TÉCNICA E PADRÕES DE INTERAÇÃO")
-print("=" * 78)
-print(f"Arquivo: {ARQUIVO}")
-print(f"Participantes na base: {len(df)}")
-
-
-# ---------------------------------------------------------------------
-# 2. Identificação das colunas e limpeza básica
-# ---------------------------------------------------------------------
-
-def coluna_questao(numero):
-    """Localiza a coluna pelo número inicial da questão."""
-    prefixo = f"{numero})"
-    encontradas = [c for c in df.columns if str(c).strip().startswith(prefixo)]
-    if not encontradas:
-        raise KeyError(f"Não encontrei a coluna da questão {numero}.")
-    return encontradas[0]
-
-
-questoes = {
-    "Q2_Escolaridade": 2,
-    "Q3_Conhecimento": 3,
-    "Q4_Frequencia_Codigo": 4,
-    "Q5_Tempo_Programacao": 5,
-    "Q7_Frequencia_IA": 7,
-    "Q14_Aceita_Sem_Compreender": 14,
-    "Q15_Tenta_Sozinho": 15,
-    "Q18_Reacao_IA_Falha": 18,
-    "Q25_Padrao_Interacao": 25,
+Q3_ORDER = ["Avançado.", "Intermediário.", "Básico.", "Iniciante."]
+Q5_ORDER = ["Mais de 4 anos.", "De 1 a 4 anos.", "Menos de 1 ano.", "Não tenho experiência."]
+Q15_GROUPS = ["Frequentemente / Sempre", "Às vezes", "Raramente / Nunca"]
+Q15_MAP = {
+    "Frequentemente.": Q15_GROUPS[0],
+    "Sempre.": Q15_GROUPS[0],
+    "Às vezes.": Q15_GROUPS[1],
+    "Raramente.": Q15_GROUPS[2],
+    "Nunca.": Q15_GROUPS[2],
 }
-
-dados = pd.DataFrame(index=df.index)
-for nome, numero in questoes.items():
-    col = coluna_questao(numero)
-    dados[nome] = df[col].fillna("").astype(str).str.strip()
-    dados.loc[dados[nome].isin(["", "nan", "NaN"]), nome] = pd.NA
-
-print("\nQuestões identificadas:")
-for nome, numero in questoes.items():
-    print(f"  {nome}: {coluna_questao(numero)}")
+COLORS = ["#1f4e78", "#4472c4", "#8faadc", "#d9e1f2"]
 
 
-# ---------------------------------------------------------------------
-# 3. Distribuições individuais das variáveis
-# ---------------------------------------------------------------------
-
-variaveis_perfil = [
-    "Q2_Escolaridade",
-    "Q3_Conhecimento",
-    "Q4_Frequencia_Codigo",
-    "Q5_Tempo_Programacao",
-]
-
-variaveis_interacao = [
-    "Q7_Frequencia_IA",
-    "Q14_Aceita_Sem_Compreender",
-    "Q15_Tenta_Sozinho",
-    "Q25_Padrao_Interacao",
-]
-
-linhas_distribuicao = []
-
-print("\n" + "=" * 78)
-print("DISTRIBUIÇÕES DAS VARIÁVEIS")
-print("=" * 78)
-
-for variavel in variaveis_perfil + variaveis_interacao:
-    serie = dados[variavel].dropna()
-    contagem = serie.value_counts()
-    percentual = serie.value_counts(normalize=True) * 100
-
-    print(f"\n{variavel} — válidas: {len(serie)}")
-    for categoria, n in contagem.items():
-        perc = percentual[categoria]
-        print(f"  {categoria}: {n} ({perc:.2f}%)")
-        linhas_distribuicao.append({
-            "variavel": variavel,
-            "categoria": categoria,
-            "n": int(n),
-            "percentual": round(float(perc), 2),
-            "respostas_validas": int(len(serie)),
-        })
-
-pd.DataFrame(linhas_distribuicao).to_csv(
-    SAIDA / "distribuicoes.csv", index=False, encoding="utf-8-sig"
-)
+def locate_column(df, number):
+    pattern = re.compile(rf"^\s*{number}\s*[\).\-:]")
+    matches = [column for column in df.columns if pattern.match(str(column))]
+    if not matches:
+        raise ValueError(f"Coluna da Q{number} não encontrada.")
+    if len(matches) > 1:
+        raise ValueError(f"Mais de uma coluna encontrada para a Q{number}.")
+    return matches[0]
 
 
-# ---------------------------------------------------------------------
-# 4. Cruzamentos entre perfil técnico e padrões de interação
-# ---------------------------------------------------------------------
+def clean_series(series):
+    return series.astype("string").str.strip().replace("", pd.NA)
 
-print("\n" + "=" * 78)
-print("CRUZAMENTOS — CONTAGENS E PERCENTUAIS POR LINHA")
-print("Os percentuais mostram a distribuição da variável de interação")
-print("dentro de cada categoria do perfil técnico.")
-print("=" * 78)
 
-linhas_contagens = []
-linhas_percentuais = []
+def save_figure(figure, name):
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    figure.savefig(OUTPUT_DIR / name, dpi=300, bbox_inches="tight")
+    plt.close(figure)
 
-for perfil in variaveis_perfil:
-    for interacao in variaveis_interacao:
-        tabela = pd.crosstab(
-            dados[perfil],
-            dados[interacao],
-            dropna=False
+
+def plot_stacked(table, title, xlabel, name, legend_title):
+    if table.empty:
+        return
+    ax = table.plot(kind="bar", stacked=True, figsize=(11, 6), colormap="tab20")
+    ax.set_title(title)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Percentual dentro do grupo (%)")
+    ax.set_ylim(0, 100)
+    ax.legend(title=legend_title, bbox_to_anchor=(1.02, 1), loc="upper left")
+    ax.tick_params(axis="x", rotation=20)
+    ax.grid(axis="y", alpha=0.25)
+    fig = ax.figure
+    fig.tight_layout()
+    save_figure(fig, name)
+
+
+def plot_q4_q7(df, col_q4, col_q7):
+    data = df[[col_q4, col_q7]].dropna()
+    q4_order = [value for value in [
+        "Diariamente.", "Algumas vezes por semana.", "Algumas vezes por mês.", "Raramente.", "Nunca."
+    ] if value in set(data[col_q4])]
+    q7_order = [value for value in ["Diariamente.", "Frequentemente.", "Às vezes.", "Raramente."]
+                if value in set(data[col_q7])]
+    table = pd.crosstab(data[col_q4], data[col_q7]).reindex(index=q4_order, columns=q7_order, fill_value=0)
+    percentages = table.div(table.sum(axis=1), axis=0).mul(100)
+
+    fig, ax = plt.subplots(figsize=(8.5, 4.4), dpi=300)
+    left = np.zeros(len(q4_order))
+    positions = np.arange(len(q4_order))
+    for index, response in enumerate(q7_order):
+        values = percentages[response].to_numpy()
+        ax.barh(positions, values, left=left, height=0.55, label=response.rstrip("."),
+                color=COLORS[index], edgecolor="white")
+        for position, (left_value, value) in enumerate(zip(left, values)):
+            if value >= 10:
+                ax.text(left_value + value / 2, position, f"{value:.1f}%",
+                        ha="center", va="center", fontsize=9,
+                        color="white" if index < 2 else "#1a1a1a", fontweight="bold")
+        left += values
+    ax.set_yticks(positions)
+    ax.set_yticklabels([f"{value.rstrip('.')}\n(n={table.loc[value].sum()})" for value in q4_order])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Proporção de participantes (%)")
+    ax.set_ylabel("Frequência de desenvolvimento")
+    ax.set_title("Frequência de uso de IAG segundo a frequência de desenvolvimento", pad=45)
+    ax.legend(title="Frequência de uso de IAG", bbox_to_anchor=(0.5, 1.12),
+              loc="center", ncol=len(q7_order), frameon=False)
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
+    fig.tight_layout()
+    save_figure(fig, "q4_q7_desenvolvimento_uso_iag.png")
+
+
+def plot_q15(df, col_q3, col_q5, col_q15):
+    data = df[[col_q3, col_q5, col_q15]].copy()
+    for column in data:
+        data[column] = clean_series(data[column])
+    data = data.dropna(subset=[col_q15])
+    unknown = set(data[col_q15].dropna()) - set(Q15_MAP)
+    if unknown:
+        raise ValueError("Respostas não classificadas em Q15: " + ", ".join(sorted(unknown)))
+    data["Q15_group"] = data[col_q15].map(Q15_MAP)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.3), dpi=300)
+    for ax, column, order, title in [
+        (axes[0], col_q3, Q3_ORDER, "(a) Por nível de conhecimento (Q3)"),
+        (axes[1], col_q5, Q5_ORDER, "(b) Por tempo de experiência (Q5)"),
+    ]:
+        categories = [value for value in order if value in set(data[column])]
+        table = pd.crosstab(data[column], data["Q15_group"]).reindex(
+            index=categories, columns=Q15_GROUPS, fill_value=0
         )
-
-        tabela_pct = pd.crosstab(
-            dados[perfil],
-            dados[interacao],
-            normalize="index"
-        ) * 100
-
-        print(f"\n\n{perfil} × {interacao}")
-        print("\nContagens:")
-        print(tabela.to_string())
-        print("\nPercentuais por linha:")
-        print(tabela_pct.round(1).to_string())
-
-        for categoria_perfil in tabela.index:
-            for categoria_interacao in tabela.columns:
-                n = int(tabela.loc[categoria_perfil, categoria_interacao])
-                pct = float(tabela_pct.loc[categoria_perfil, categoria_interacao])
-                linhas_contagens.append({
-                    "variavel_perfil": perfil,
-                    "categoria_perfil": categoria_perfil,
-                    "variavel_interacao": interacao,
-                    "categoria_interacao": categoria_interacao,
-                    "n": n,
-                })
-                linhas_percentuais.append({
-                    "variavel_perfil": perfil,
-                    "categoria_perfil": categoria_perfil,
-                    "variavel_interacao": interacao,
-                    "categoria_interacao": categoria_interacao,
-                    "percentual_linha": round(pct, 2),
-                })
-
-pd.DataFrame(linhas_contagens).to_csv(
-    SAIDA / "cruzamentos_contagens.csv", index=False, encoding="utf-8-sig"
-)
-pd.DataFrame(linhas_percentuais).to_csv(
-    SAIDA / "cruzamentos_percentuais_linha.csv",
-    index=False,
-    encoding="utf-8-sig"
-)
+        percentages = table.div(table.sum(axis=1), axis=0).mul(100)
+        left = np.zeros(len(percentages))
+        positions = np.arange(len(percentages))
+        for index, group in enumerate(Q15_GROUPS):
+            values = percentages[group].to_numpy()
+            ax.barh(positions, values, left=left, height=0.55, label=group,
+                    color=COLORS[index], edgecolor="white")
+            left += values
+        ax.set_yticks(positions)
+        ax.set_yticklabels([f"{value.rstrip('.')}\n(n={table.loc[value].sum()})" for value in categories])
+        ax.invert_yaxis()
+        ax.set_xlim(0, 100)
+        ax.set_xlabel("Proporção de participantes (%)")
+        ax.set_title(title)
+        ax.grid(axis="x", linestyle="--", alpha=0.4)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, title="Tentativa prévia sem IA (Q15)",
+               bbox_to_anchor=(0.5, 1.08), loc="center", ncol=3, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    save_figure(fig, "q15_resolucao_autonoma_perfil.png")
 
 
-# ---------------------------------------------------------------------
-# 5. Questão Q18 — respostas de múltipla seleção
-# ---------------------------------------------------------------------
+def main():
+    if not DATA_FILE.exists():
+        raise FileNotFoundError(f"Arquivo CSV não encontrado: {DATA_FILE}")
+    df = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
+    col_q3 = locate_column(df, 3)
+    col_q4 = locate_column(df, 4)
+    col_q5 = locate_column(df, 5)
+    col_q7 = locate_column(df, 7)
+    col_q14 = locate_column(df, 14)
+    col_q15 = locate_column(df, 15)
+    col_q18 = locate_column(df, 18)
+    col_q25 = locate_column(df, 25)
 
-q18_col = coluna_questao(18)
-respostas_q18 = df[q18_col].fillna("").astype(str).str.strip()
+    plot_q4_q7(df, col_q4, col_q7)
+    plot_q15(df, col_q3, col_q5, col_q15)
 
-# As opções do formulário são separadas por ponto e vírgula.
-# O ponto e vírgula é usado para preservar vírgulas que possam existir
-# dentro de uma resposta personalizada.
-selecoes_q18 = []
+    data = df[[col_q3, col_q5, col_q14, col_q25]].copy()
+    for column in data:
+        data[column] = clean_series(data[column])
+    data = data.dropna()
+    q3_table = pd.crosstab(data[col_q3], data[col_q14], normalize="index").mul(100)
+    q3_table = q3_table.reindex([value for value in Q3_ORDER if value in q3_table.index])
+    plot_stacked(q3_table, "Q3 × Q14 — Conhecimento e aceitação sem compreensão",
+                 "Nível de conhecimento", "q3_q14_conhecimento_aceitacao.png",
+                 "Aceitação sem compreensão")
 
-for resposta in respostas_q18:
-    if not resposta or resposta.lower() == "nan":
-        continue
-    for opcao in resposta.split(";"):
-        opcao = opcao.strip()
-        if opcao:
-            selecoes_q18.append(opcao)
+    q25_labels = data[col_q25].astype(str).str.strip()
+    data["Q25_resumida"] = q25_labels
+    q5_table = pd.crosstab(data[col_q5], data["Q25_resumida"], normalize="index").mul(100)
+    q5_table = q5_table.reindex([value for value in Q5_ORDER if value in q5_table.index])
+    plot_stacked(q5_table, "Q5 × Q25 — Experiência e padrão de interação",
+                 "Tempo de experiência", "q5_q25_experiencia_interacao.png",
+                 "Padrão de interação")
 
-contagem_q18 = pd.Series(selecoes_q18).value_counts()
-total_selecoes_q18 = int(contagem_q18.sum())
-validas_q18 = int(respostas_q18.replace("", pd.NA).notna().sum())
+    strategies = {
+        "Consulta outras fontes": "Consulto outras fontes de estudo.",
+        "Tenta resolver sozinho": "Tento resolver sozinho utilizando meus conhecimentos.",
+    }
+    q18 = df[[col_q3, col_q18]].copy()
+    q18[col_q3] = clean_series(q18[col_q3])
+    matrix = pd.DataFrame(index=q18.index)
+    normalized_answers = q18[col_q18].fillna("").astype(str).apply(
+        lambda value: unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode().lower()
+    )
+    for name, strategy in strategies.items():
+        normalized_strategy = unicodedata.normalize("NFKD", strategy).encode("ascii", "ignore").decode().lower()
+        matrix[name] = normalized_answers.str.contains(normalized_strategy, regex=False).astype(int)
+    matrix["Knowledge"] = q18[col_q3]
+    matrix = matrix.dropna(subset=["Knowledge"])
+    group_sizes = matrix.groupby("Knowledge").size()
+    public_groups = group_sizes[group_sizes >= 5].index
+    table = matrix[matrix["Knowledge"].isin(public_groups)].groupby("Knowledge")[
+        list(strategies)
+    ].mean().mul(100)
+    table = table.reindex([value for value in Q3_ORDER if value in table.index])
+    if not table.empty:
+        table.index = [f"{value.rstrip('.')}\n(n={group_sizes[value]})" for value in table.index]
+        table = table.rename(columns={"Consulta outras fontes": "Consulta outras fontes",
+                                      "Tenta resolver sozinho": "Resolve com conhecimentos próprios"})
+        fig, ax = plt.subplots(figsize=(12, 5.5))
+        table.plot(kind="barh", ax=ax, width=0.72, color=["#1f77b4", "#ed7d31"])
+        ax.invert_yaxis()
+        ax.set_title("Estratégias da Q18 por nível de conhecimento em programação")
+        ax.set_xlabel("Participantes do grupo (%)")
+        ax.set_xlim(0, 100)
+        ax.grid(axis="x", alpha=0.2)
+        ax.legend(title="Estratégias", bbox_to_anchor=(1.02, 0), loc="lower left")
+        fig.tight_layout()
+        save_figure(fig, "q18_por_conhecimento_q3.png")
 
-print("\n" + "=" * 78)
-print("Q18 — COMPORTAMENTOS QUANDO A IA NÃO RESOLVE O PROBLEMA")
-print("=" * 78)
-print(f"Respostas válidas: {validas_q18}")
-print(f"Total de seleções: {total_selecoes_q18}")
-print("\nFrequência por comportamento:")
 
-q18_resultados = []
-for opcao, n in contagem_q18.items():
-    percentual = (n / validas_q18 * 100) if validas_q18 else 0
-    print(f"  {opcao}: {n} ({percentual:.2f}% dos participantes)")
-    q18_resultados.append({
-        "comportamento": opcao,
-        "n": int(n),
-        "percentual_participantes": round(float(percentual), 2),
-        "respostas_validas": validas_q18,
-    })
-
-pd.DataFrame(q18_resultados).to_csv(
-    SAIDA / "q18_comportamentos.csv", index=False, encoding="utf-8-sig"
-)
-
-
-# ---------------------------------------------------------------------
-# 6. Resumo e alertas de interpretação
-# ---------------------------------------------------------------------
-
-print("\n" + "=" * 78)
-print("ARQUIVOS GERADOS")
-print("=" * 78)
-for arquivo in sorted(SAIDA.glob("*.csv")):
-    print(f"  {arquivo}")
-
-print("\nOBSERVAÇÕES METODOLÓGICAS:")
-print("- Q18 permite múltiplas seleções; seus percentuais podem ultrapassar 100%.")
-print("- Q25 contém respostas personalizadas; elas foram mantidas separadas.")
-print("- Categorias com poucos participantes devem ser interpretadas com cautela.")
-print("- Os cruzamentos são descritivos e não demonstram causalidade.")
-print("- Q2 (escolaridade) não deve ser confundida com maturidade técnica.")
-print("- Q5 combina tempo de estudo e/ou trabalho com programação.")
-print("\nAnálise concluída.")
+if __name__ == "__main__":
+    main()
