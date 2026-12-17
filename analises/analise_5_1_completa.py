@@ -27,6 +27,21 @@ NOMES = {
 
 PASTA_RESULTADOS.mkdir(parents=True, exist_ok=True)
 
+ARQUIVOS_OBSOLETOS = (
+    "q1_distribuicao.png",
+    "q2_distribuicao.png",
+    "q3_distribuicao_corrigido.png",
+    "q4_distribuicao_corrigido.png",
+    "q5_distribuicao_corrigido.png",
+    "cruzamento_q3_q5_percentuais_corrigido.png",
+    "frequencia desenvolv.png",
+)
+
+for arquivo_obsoleto in ARQUIVOS_OBSOLETOS:
+    caminho_obsoleto = PASTA_RESULTADOS / arquivo_obsoleto
+    if caminho_obsoleto.exists():
+        caminho_obsoleto.unlink()
+
 def preparar_resposta_unica(serie):
     serie = serie.astype("string").str.strip()
     return serie.replace("", pd.NA)
@@ -152,9 +167,10 @@ for codigo in ["Q1", "Q2", "Q3", "Q4", "Q5"]:
     print(f"Respostas ausentes: {len(df) - n_validos}")
     print(tabela.to_string())
     tabela.to_csv(PASTA_RESULTADOS / f"{codigo.lower()}_frequencias.csv", encoding="utf-8-sig")
-    salvar_grafico_frequencia(tabela, f"{codigo} — {NOMES[codigo]}", f"{codigo.lower()}_distribuicao.png")
-    if codigo in ["Q1", "Q2"]:
+    if codigo in ("Q1", "Q2"):
         salvar_grafico_pizza(tabela, f"{codigo} — {NOMES[codigo]}", f"{codigo.lower()}_pizza.png")
+    else:
+        salvar_grafico_frequencia(tabela, f"{codigo} — {NOMES[codigo]}", f"{codigo.lower()}_distribuicao.png")
 
 print("\n" + "-" * 72)
 print("Q6 — ÁREAS E FUNÇÕES (MÚLTIPLA SELEÇÃO)")
@@ -268,6 +284,7 @@ print(f"\nArquivos gerados em: {PASTA_RESULTADOS}/")
 print("- CSVs com frequências de Q1 a Q6")
 print("- CSVs do cruzamento Q3 x Q5")
 print("- resumo_consolidado_5_1.csv")
-print("- gráficos individuais de Q1 a Q6")
 print("- gráficos de pizza de escolaridade (Q2) e perfil dos participantes (Q1)")
+print("- gráficos de barras de conhecimento (Q3), desenvolvimento (Q4) e experiência (Q5)")
+print("- gráfico de barras da distribuição por área ou função (Q6)")
 print("- gráfico do cruzamento Q3 x Q5")
